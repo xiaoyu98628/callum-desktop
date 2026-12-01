@@ -167,14 +167,14 @@ test('启动超时结束等待并释放子进程', async (t) => {
   }
 })
 
-test('完整服务启动可超过普通握手预算，仍在专属预算到期时失败并释放子进程', async (t) => {
+test('Windows 完整服务启动覆盖资源校验预算，到期后失败并释放子进程', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const rpc = new RpcClient(
     process.execPath,
     ['-e', 'process.stdin.resume()'],
     () => {},
     () => {},
-    45_000,
+    135_000,
   )
   let settled = false
   void rpc.ready.then(
@@ -190,7 +190,10 @@ test('完整服务启动可超过普通握手预算，仍在专属预算到期�
     t.mock.timers.tick(15_000)
     await Promise.resolve()
     assert.equal(settled, false)
-    t.mock.timers.tick(30_000)
+    t.mock.timers.tick(119_999)
+    await Promise.resolve()
+    assert.equal(settled, false)
+    t.mock.timers.tick(1)
     await rejected
     assert.equal(settled, true)
   } finally {

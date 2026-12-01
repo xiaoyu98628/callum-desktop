@@ -51,7 +51,7 @@ export class RpcClient {
     if (
       !Number.isSafeInteger(startupTimeoutMs) ||
       startupTimeoutMs < 1 ||
-      startupTimeoutMs > 45_000
+      startupTimeoutMs > 135_000
     )
       throw new Error('服务启动等待预算无效')
     this.notify = notify

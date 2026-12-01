@@ -18,7 +18,7 @@ Callum 的 Electron 桌面客户端，使用 TypeScript、Vue 3 和 shadcn-vue�
 
 ## 快速启动
 
-开发环境使用 **Node.js 26.13.0**、npm **11.20.0**，Node.js 由 nvm 管理。
+开发环境支持 **Node.js 26.13.x**、npm **11.20.0**，Node.js 由 nvm 管理；`.nvmrc` 保留 **26.13.0** 作为环境基准，同一 `26.13` 系列的补丁版本可直接安装依赖。
 从仓库根目录执行：
 
 ```bash
@@ -36,7 +36,7 @@ npm run dev
 
 开发服务器监听 `127.0.0.1:5173`。安装和首次获取 Electron 需要网络访问。
 随附服务及运行时覆盖 macOS Intel x64、Apple Silicon ARM64，以及 Windows x64、ARM64，均使用匹配的原生架构。
-macOS ARM64 桌面已有验证，其他架构原生运行仍需对应环境验收。
+macOS ARM64 桌面已有验证；Windows x64 已通过真实页面、后端就绪、桥接及窗口安全回归，更多原生工具行为仍需验收。macOS Intel 与 Windows ARM64 原生运行仍需对应环境验收。
 Windows 开发、下载重试及隔离启动方式见 [桌面端开发](docs/development.md)。
 
 ## 文档导航

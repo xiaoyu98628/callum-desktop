@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { cleanupTestCredentials } from '../helpers/backend.ts'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test as base, expect } from '@playwright/test'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
@@ -21,7 +21,10 @@ import { IPC_CHANNELS } from '../../src/shared/ipc-channels'
 import type { ChatResult, SendMessageInput, SendMessageResult } from '../../src/shared/chat'
 import type { ServiceState } from '../../src/shared/desktop-api'
 
-const projectRoot = fileURLToPath(new URL('../../', import.meta.url))
+// Windows 的应用参数不能保留被批处理或启动器误解释的末尾反斜杠。
+const projectRoot = resolve(fileURLToPath(new URL('../../', import.meta.url)))
+const startupFixtureTimeoutMs = process.platform === 'win32' ? 300_000 : 90_000
+const startupReadyTimeoutMs = process.platform === 'win32' ? 275_000 : 60_000
 
 async function interruptTestBackend(desktop: ElectronApplication): Promise<void> {
   const main = await desktop.evaluate(({ app }) => ({
@@ -87,7 +90,7 @@ const test = base.extend<{
         await service.close()
       }
     },
-    { timeout: 90_000 },
+    { timeout: startupFixtureTimeoutMs },
   ],
   desktop: [
     async ({ playwright, profile, modelEndpoint, startupBlocker }, use) => {
@@ -127,7 +130,7 @@ const test = base.extend<{
         if (!closed) await application?.close()
       }
     },
-    { timeout: 90_000 },
+    { timeout: startupFixtureTimeoutMs },
   ],
 })
 
@@ -144,7 +147,7 @@ async function waitForCallumReady(page: Page, allowStartupFailure = false): Prom
         state = await page.evaluate(() => window.callum?.getServiceState())
         return state?.status ?? 'starting'
       },
-      { message: '等待 Callum 服务结束启动', timeout: 60_000 },
+      { message: '等待 Callum 服务结束启动', timeout: startupReadyTimeoutMs },
     )
     .not.toBe('starting')
   if (state?.status === 'ready' || (allowStartupFailure && state?.status === 'startup-failed'))
