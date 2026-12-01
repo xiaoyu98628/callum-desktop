@@ -1,0 +1,17 @@
+/.idea
+/node_modules/
+/out/
+/dist/
+/coverage/
+/test-results/
+/playwright-report/
+/.artifacts/
+/resources/runtimes/*
+!/resources/runtimes/unpacked/
+/resources/runtimes/unpacked/*
+!/resources/runtimes/unpacked/README.md
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+!.env.example
