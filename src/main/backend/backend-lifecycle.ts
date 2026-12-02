@@ -9,6 +9,11 @@ import { installRuntimeAssets } from './runtime-installation.ts'
 import { installSkillAssets } from './skill-assets.ts'
 
 import { Subscriptions } from './subscriptions.ts'
+
+// 覆盖 Go 完整校验及响应余量；正式服务另有独立的数据库初始化预算。
+const runtimeValidationTimeoutMs = process.platform === 'win32' ? 125_000 : 35_000
+const serviceStartupTimeoutMs = runtimeValidationTimeoutMs + 10_000
+
 function startupError(error: unknown, phase: string): string {
   if (error instanceof RpcConnectionError) return error.message
   const code = error instanceof Error && 'code' in error ? error.code : undefined
@@ -133,7 +138,9 @@ export class BackendLifecycle {
           async (directory, manifestSHA256) => {
             const name = basename(directory)
             const params = verifyCopies ? { name } : { name, manifest_sha256: manifestSHA256 }
-            const result = record(await guard.request('runtime.validate', params, 35_000))
+            const result = record(
+              await guard.request('runtime.validate', params, runtimeValidationTimeoutMs),
+            )
             if (typeof result.valid !== 'boolean') throw new Error('运行时校验响应无效')
             return result.valid
           },
@@ -162,8 +169,8 @@ export class BackendLifecycle {
           this.setState({ status: 'failed', error: this.error })
           this.disconnected(this.error)
         },
-        // 完整资源校验最多 30 秒，后续初始化仍有独立的 10 秒预算。
-        45_000,
+        // Windows 冷文件校验最多 120 秒，其他平台 30 秒；初始化另有 10 秒。
+        serviceStartupTimeoutMs,
       )
       this.client = client
       await client.ready

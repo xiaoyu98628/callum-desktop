@@ -4,8 +4,8 @@
 
 ## 环境与启动
 
-- Node.js **26.13.0**，由 nvm 管理；npm **11.20.0**。
-- 随附 Go 程序及 Python/Node/Git 归档覆盖 macOS Intel x64、Apple Silicon ARM64，以及 Windows x64、ARM64；服务与客户端使用相同架构。macOS ARM64 已有实际调用验证，其他目标原生运行及桌面联调仍需对应环境验收。
+- Node.js **26.13.x**，由 nvm 管理；`.nvmrc` 的环境基准为 **26.13.0**；npm **11.20.0**。
+- 随附 Go 程序及 Python/Node/Git 归档覆盖 macOS Intel x64、Apple Silicon ARM64，以及 Windows x64、ARM64；服务与客户端使用相同架构。macOS ARM64 已有实际调用验证；Windows x64 已验证真实页面、后端就绪、受限桥接及窗口安全边界，其他目标及更多原生工具行为仍需对应环境验收。
 - 安装依赖需要访问 npm 注册表；首次启动或主动安装 Electron 二进制时需要访问其下载服务。
 
 首次克隆后需要取得维护者提供的依赖包，校验并解压到 `resources/runtimes/`；仓库仅保留其中的 `unpacked/README.md` 以维持目录结构，其余运行时资源不入 Git。恢复后，`npm run dev`、`npm run build` 和 `npm test` 的前置步骤使用本地归档离线准备当前平台运行时。依赖包当前仅在本地生成，尚未上传 GitHub Releases，开发命令不自动下载。资源布局和恢复步骤见 [内置 Python/Node/Git 资源](#内置-pythonnodegit-资源)。
@@ -24,9 +24,23 @@ Electron 二进制默认在首次启动时下载。若 GitHub 下载失败，可
 ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ npx install-electron --no
 ```
 
-该写法适用于 macOS/Linux，并保留 Electron 包内的校验和验证。
+该写法适用于 macOS/Linux，并保留 Electron 包内的校验和验证。Windows PowerShell 可在 `npm ci` 成功后，仅为本次锁定版本的安装使用镜像，并恢复原环境变量：
 
-Node.js 版本由 `.nvmrc` 和 `package.json` 约束。Electron 内置的 Node.js 随 Electron 管理，与本机开发环境分别管理。
+```powershell
+$callumPreviousElectronMirror = $env:ELECTRON_MIRROR
+try {
+  $env:ELECTRON_MIRROR = 'https://npmmirror.com/mirrors/electron/'
+  node .\node_modules\electron\install.js
+} finally {
+  $env:ELECTRON_MIRROR = $callumPreviousElectronMirror
+}
+```
+
+本次 Windows x64 验证中，GitHub 下载未收到数据，使用该镜像后完成锁定的 Electron 45.2.2 下载及包内 SHA-256 校验；未改变全局 npm 或代理配置。
+
+`.nvmrc` 固定可复现的 Node.js 环境基准，`package.json` 和锁文件允许同一 `26.13` 系列的补丁版本；保留 `engine-strict=true`，其他次版本或主版本仍会被拒绝。已使用 `26.13.1` 的环境可直接执行 `npm ci`，无需切换系统 Node.js。Electron 内置的 Node.js 随 Electron 管理，与本机开发环境分别管理；随附工具运行时中的 Node.js 仍固定为资源清单声明的版本。
+
+Windows PowerShell 使用 nvm-windows 时，应显式传入版本，例如 `nvm use 26.13.0`。安装依赖后再执行 `npm run dev`；若提示找不到 `electron-vite`，先确认 `npm ci` 成功完成，并且安装包含开发依赖（`npm ci --include=dev`）。不要通过全局安装 `electron-vite` 替代项目锁定的开发工具。
 
 ## 工程结构
 
@@ -100,7 +114,7 @@ docs/
 
 生产构建输出到 `out/main`、`out/preload`、`out/renderer`。`npm run build` 不生成安装包；安装格式、签名和分发方式在发布需求确定后配置。
 
-Windows 开发环境使用 Node.js 26.13.0 x64，在 PowerShell 中执行本页的 `npm ci`、`npm run dev`，或执行 `npm run build` 后运行 `npm start`。Go 程序的平台选择与路径见 [Go 服务接入](backend-integration.md#程序与数据路径)，程序来源、哈希及安装资源映射见 [服务程序资源](../resources/backend/README.md)。Windows x64 与 ARM64 均使用对应原生服务；原生运行仍需 Windows 环境验收。
+Windows 开发环境使用 Node.js 26.13.x x64，在 PowerShell 中执行本页的 `npm ci`、`npm run dev`，或执行 `npm run build` 后运行 `npm start`。Go 程序的平台选择与路径见 [Go 服务接入](backend-integration.md#程序与数据路径)，程序来源、哈希及安装资源映射见 [服务程序资源](../resources/backend/README.md)。Windows x64 与 ARM64 均使用对应原生服务；x64 的启动和窗口安全回归已通过，ARM64 原生运行及更多工具行为仍需验收。
 
 Electron 测试直接使用项目中的 Electron，不需要另外下载 Playwright 浏览器。测试会创建独立临时用户目录，并在退出后清理；截图和失败产物保存在忽略的 `.artifacts/` 下。
 
@@ -242,4 +256,4 @@ Node / Electron 集成测试使用隔离临时目录。需要保存非空测试 
 
 会话状态拆分为 `conversation-drafts`、`conversation-follow-ups`、`conversation-lists`；新增测试入口加入 `tsconfig.test.json` 的显式清单，保留严格与 composite 检查。完整回归使用 `npm run typecheck`、`npm run lint`、`npm test`、`npm run format:check` 和 `npm run test:e2e`。Electron 用随附服务验证 501 个模型的目录与概览分页，并覆盖草稿、管理、重载、取消、审批、提问及压缩恢复。主进程的故障订阅隔离另外通过受控异常及真实 Go 会话验证；不以交叉构建代替其他平台原生验收。
 
-完整资源的隔离安装使用独立测试夹具预算，业务断言在实际启动结束后执行；启动失败用例保留失败状态并验证原因。Go 资源校验和数据库初始化分别最多 30 秒、10 秒，正式服务握手最多 45 秒，普通连接仍为 15 秒。三组隔离目录并发启动作为真实随附服务回归，不跳过完整性检查或用占位解释器替代。
+完整资源的隔离安装使用独立测试夹具预算，业务断言在实际启动结束后执行；启动失败用例保留失败状态并验证原因。Windows 的约 1.24 GB、14,072 个运行时文件已复现首次复制后的 30 秒校验超时，因此 Go 完整校验预算在 Windows 调整为 120 秒，其他平台保持 30 秒；数据库初始化仍独立等待 10 秒。资源校验 RPC 在 Windows 等待 125 秒，正式服务握手等待 135 秒，其他平台分别保持 35 秒和 45 秒，普通连接仍为 15 秒。Windows 桌面启动测试为安装和两段完整校验预留 300 秒夹具预算，规范化应用目录以去掉末尾反斜杠。三组隔离目录并发启动作为真实随附服务回归，不跳过完整性检查或用占位解释器替代。
