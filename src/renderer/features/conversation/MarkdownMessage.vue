@@ -256,7 +256,9 @@ onScopeDispose(() => {
       </div>
       <template v-else-if="block.type === 'text'">
         <p
-          v-if="!animateTail || notice || rendered?.texts[index] === block.text"
+          v-if="
+            block.text.trim() && (!animateTail || notice || rendered?.texts[index] === block.text)
+          "
           class="markdown-plain-text"
         >
           {{ block.text }}

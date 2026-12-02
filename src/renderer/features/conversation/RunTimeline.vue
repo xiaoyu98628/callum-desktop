@@ -108,7 +108,7 @@ const visible = computed(() =>
       (step.purpose === 'answer' &&
         (step.reasoning ||
           step.reasoningTruncated ||
-          (step.commentary && step.text) ||
+          (step.commentary && (step.text.trim() || step.textTruncated)) ||
           failures.value[step.id])),
   ),
 )
@@ -784,7 +784,7 @@ onScopeDispose(() => {
               @changed="changed"
             />
             <MarkdownMessage
-              v-if="item.step.commentary && item.step.text"
+              v-if="item.step.commentary && item.step.text.trim()"
               class="activity-commentary"
               :content="[{ type: 'text', text: item.step.text, path: '' }]"
               :streaming="streamCommentary(item.step)"

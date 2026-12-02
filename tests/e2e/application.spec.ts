@@ -7490,6 +7490,95 @@ test.describe('Codex 风格过程展示', () => {
   test.use({ withModel: true })
   test.skip(!supportedBackend, '需要随附的 macOS arm64 或 Windows x64 服务')
 
+  test('纯空白过程说明不占位，展开收起和重载后保持紧凑', async ({
+    desktop,
+    modelEndpoint,
+  }, testInfo) => {
+    const page = await desktop.firstWindow()
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const input = page.getByRole('textbox', { name: '消息', exact: true })
+    const answer = page.getByRole('article', { name: 'Callum 的回答', exact: true }).last()
+    const timeline = answer.getByRole('region', { name: '调用过程', exact: true })
+    const toggle = timeline.getByRole('button', { name: '调用过程', exact: true })
+    const overview = timeline.getByRole('region', { name: '过程概述', exact: true })
+    const thinking = overview.getByRole('button', { name: '思考过程', exact: true })
+    async function expectCompact(): Promise<void> {
+      await expect(thinking).toHaveCount(3)
+      await expect(
+        timeline.locator('.activity-reveal-enter-active, .activity-reveal-leave-active'),
+      ).toHaveCount(0)
+      const gaps = await overview.evaluate((element) => {
+        const rows = [...element.querySelectorAll('.activity-rows > [data-step-id]')]
+        return rows.slice(1).map((row, index) => {
+          const previous = rows[index]!.querySelector('.activity-heading')!
+          return row.getBoundingClientRect().top - previous.getBoundingClientRect().bottom
+        })
+      })
+      expect(gaps).toHaveLength(4)
+      for (const gap of gaps) {
+        expect(gap).toBeGreaterThanOrEqual(0)
+        expect(gap).toBeLessThanOrEqual(10)
+      }
+      await expect(overview.locator('.activity-commentary')).toHaveCount(0)
+    }
+    await expect(input).toBeEnabled()
+    await input.fill('分阶段过程空白')
+    await input.press('Enter')
+    for (let index = 0; index < 2; index++) {
+      await expect.poll(() => modelEndpoint?.pendingProcess).toBe(1)
+      modelEndpoint!.continueProcess()
+    }
+    await expect(answer).toContainText('已完成项目检查，文件内容已核实。')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await toggle.click()
+    await expectCompact()
+    await thinking.first().press('Enter')
+    await expect(overview.getByLabel('思考内容', { exact: true })).toContainText(
+      '核对调用结果，再决定下一步。',
+    )
+    await thinking.first().press('Space')
+    await expect(overview.getByLabel('思考内容', { exact: true })).toHaveCount(0)
+    await expectCompact()
+    const file = overview.getByRole('button', { name: '工具详情：已读取 fixture.txt', exact: true })
+    await file.click()
+    await expect(overview.getByLabel('工具结果', { exact: true })).toContainText('controlled-file')
+    await file.click()
+    await expect(overview.locator('[data-tool-details]')).toHaveCount(0)
+    await expectCompact()
+    await timeline.screenshot({ path: testInfo.outputPath('compact-whitespace-timeline.png') })
+    await page.reload()
+    await waitForCallumReady(page)
+    await page
+      .getByRole('region', { name: '最近', exact: true })
+      .getByRole('button', { name: '分阶段过程空白', exact: true })
+      .click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await toggle.click()
+    await expectCompact()
+  })
+
+  test('纯空白回答不生成占位段落，原始内容仍可读取', async ({ desktop }) => {
+    const page = await desktop.firstWindow()
+    const input = page.getByRole('textbox', { name: '消息', exact: true })
+    const answer = page.getByRole('article', { name: 'Callum 的回答', exact: true }).last()
+    await expect(input).toBeEnabled()
+    await input.fill('Markdown 纯空白')
+    await input.press('Enter')
+    await expect(answer.getByRole('group', { name: '执行状态', exact: true })).toContainText(
+      '已处理',
+    )
+    const content = await page.evaluate(async () => {
+      const overview = await window.callum.getChatOverview(0)
+      if (!overview.ok || !overview.value.conversations[0]) throw new Error('会话不存在')
+      const detail = await window.callum.getConversation(overview.value.conversations[0].id)
+      if (!detail.ok) throw new Error(detail.error)
+      return detail.value.messages.findLast((message) => message.role === 'assistant')?.content
+    })
+    expect(content).toEqual([expect.objectContaining({ type: 'text', text: '\n \t\n\n\n' })])
+    await expect(answer.locator('.markdown-message > p')).toHaveCount(0)
+    await expect(answer.locator('.markdown-message')).toHaveCSS('height', '0px')
+  })
+
   test('运行中直接显示单条操作，结束收起，标题支持键盘展开', async ({ desktop, modelEndpoint }) => {
     const page = await desktop.firstWindow()
     await page.emulateMedia({ reducedMotion: 'no-preference' })

@@ -597,13 +597,16 @@ export async function startModelServer(fixturePath: string, expectedApiKey?: str
           return
         }
         emit(response, {
-          content: prompt.includes('命令')
-            ? completed === 0
-              ? '我会先运行检查命令，拿到结果后再核对文件。'
-              : '命令检查已完成，接下来读取文件核实具体内容。'
-            : completed === 0
-              ? '我会先查看项目目录，确认结构后再读取相关文件。'
-              : '目录结构已确认，接下来读取文件核实具体内容。',
+          content:
+            prompt === '分阶段过程空白'
+              ? '\n \t\n\n\n'
+              : prompt.includes('命令')
+                ? completed === 0
+                  ? '我会先运行检查命令，拿到结果后再核对文件。'
+                  : '命令检查已完成，接下来读取文件核实具体内容。'
+                : completed === 0
+                  ? '我会先查看项目目录，确认结构后再读取相关文件。'
+                  : '目录结构已确认，接下来读取文件核实具体内容。',
         })
         const continueProcess = (): void => {
           processContinuations.delete(continueProcess)
@@ -673,6 +676,11 @@ export async function startModelServer(fixturePath: string, expectedApiKey?: str
         }
         markdownContinuations.add(continueResponse)
         response.once('close', () => markdownContinuations.delete(continueResponse))
+        return
+      }
+      if (text === 'Markdown 纯空白') {
+        emit(response, { content: '\n \t\n\n\n' })
+        finish(response)
         return
       }
       if (text === 'Markdown 安全') {
