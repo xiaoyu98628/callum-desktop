@@ -52,7 +52,7 @@
 - 初始化时优先使用 npm；已有其他包管理器锁文件时遵循现有工具，不混用锁文件。
 - 初始化时选择相互兼容的 Electron、TypeScript 和构建工具稳定版本，并维护对应锁文件，不默认使用 Alpha、Beta 或 Canary 版本。
 - 当前仓库已建立 Electron、Vue 3 与 shadcn-vue 客户端，包含受限 IPC、应用外壳、侧栏导航、外观设置、供应商与模型配置，以及通过 Go 服务接入的文本对话、历史、流式回答、Markdown 展示、代码复制、网页链接打开、取消、工具审批和用户补充输入；审批与提问以输入框上方卡片展示。支持会话重命名与删除，以及项目添加、改名、删除和所属对话管理，模型设置可配置实际上下文容量。界面使用“项目”，底层沿用 Go 的 workspace 协议。会话持久化、项目及模型配置存储由 Go 服务管理。图片附件支持暂存、发送和历史预览。已有会话支持在「最近」和项目之间双向拖动。发布安装包尚未接入，不把规划或其他仓库能力描述为当前已实现功能。
-- 已接入资源目录中的 Callum Go 服务，由主进程管理子进程并通过 stdio JSON-RPC 对接；当前包含 darwin-arm64、darwin-x64、win32-x64、win32-arm64 原生程序；完整 Python/Node/Git 归档、来源清单和许可证由独立依赖包恢复到 `resources/runtimes/`，仓库仅跟踪其中的 `unpacked/README.md` 以保留目录结构，其余运行时资源不入 Git，开发、构建和测试前由随附服务离线解压。依赖包当前仅在本地生成，尚未上传 GitHub Releases，开发命令不自动下载。恢复步骤及校验值见 `docs/development.md`。macOS ARM64 已有实际验证，其他架构原生运行与桌面联调尚待验收；安装包资源复制尚未配置。本机源码位于 `/Users/xiaoyu/www/go/works/callum`，服务端仍在修改，实际接入前重新核对其当前工作区和协议文档；未经要求不修改服务端或访问其真实数据。
+- 已接入资源目录中的 Callum Go 服务，由主进程管理子进程并通过 stdio JSON-RPC 对接；当前包含 darwin-arm64、darwin-x64、win32-x64、win32-arm64 原生程序；完整 Python/Node/Git 归档、来源清单和许可证由独立依赖包恢复到 `resources/runtimes/`，仓库仅跟踪其中的 `unpacked/README.md` 以保留目录结构，其余运行时资源不入 Git，开发、构建和测试前由随附服务离线解压。依赖包当前仅在本地生成，尚未上传 GitHub Releases，开发命令不自动下载。恢复步骤及校验值见 `docs/development.md`。macOS ARM64 已有实际验证；Windows x64 已完成命令、XLSX 附件及针对性页面验证，Node 子进程管道、Git 辅助程序和完整回归仍有缺口，完整运行时 ACL 处理有明显开销；macOS Intel 与 Windows ARM64 尚待实机验收；安装包资源复制尚未配置。本机源码位于 `/Users/xiaoyu/www/go/works/callum`，服务端仍在修改，实际接入前重新核对其当前工作区和协议文档；未经要求不修改服务端或访问其真实数据。
 - 不因产品名称相同而复制后端业务实现；是否引入本地服务、模型 SDK、数据库、自动更新或插件，应由明确需求决定。
 
 ## 事实与判断

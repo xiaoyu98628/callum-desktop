@@ -5,7 +5,7 @@
 ## 环境与启动
 
 - Node.js **26.13.x**，由 nvm 管理；`.nvmrc` 的环境基准为 **26.13.0**；npm **11.20.0**。
-- 随附 Go 程序及 Python/Node/Git 归档覆盖 macOS Intel x64、Apple Silicon ARM64，以及 Windows x64、ARM64；服务与客户端使用相同架构。macOS ARM64 已有实际调用验证；Windows x64 已验证真实页面、后端就绪、受限桥接及窗口安全边界，其他目标及更多原生工具行为仍需对应环境验收。
+- 随附 Go 程序及 Python/Node/Git 归档覆盖 macOS Intel x64、Apple Silicon ARM64，以及 Windows x64、ARM64；服务与客户端使用相同架构。macOS ARM64 已有实际调用验证；Windows x64 已完成命令、Python、XLSX 附件及针对性页面验证。Node 子进程管道、Git 辅助程序和完整回归仍有缺口，macOS Intel 与 Windows ARM64 尚待实机验收；详见 [联调与验证边界](backend-integration.md#联调与验证边界)。
 - 安装依赖需要访问 npm 注册表；首次启动或主动安装 Electron 二进制时需要访问其下载服务。
 
 首次克隆后需要取得维护者提供的依赖包，校验并解压到 `resources/runtimes/`；仓库仅保留其中的 `unpacked/README.md` 以维持目录结构，其余运行时资源不入 Git。恢复后，`npm run dev`、`npm run build` 和 `npm test` 的前置步骤使用本地归档离线准备当前平台运行时。依赖包当前仅在本地生成，尚未上传 GitHub Releases，开发命令不自动下载。资源布局和恢复步骤见 [内置 Python/Node/Git 资源](#内置-pythonnodegit-资源)。
@@ -114,7 +114,7 @@ docs/
 
 生产构建输出到 `out/main`、`out/preload`、`out/renderer`。`npm run build` 不生成安装包；安装格式、签名和分发方式在发布需求确定后配置。
 
-Windows 开发环境使用 Node.js 26.13.x x64，在 PowerShell 中执行本页的 `npm ci`、`npm run dev`，或执行 `npm run build` 后运行 `npm start`。Go 程序的平台选择与路径见 [Go 服务接入](backend-integration.md#程序与数据路径)，程序来源、哈希及安装资源映射见 [服务程序资源](../resources/backend/README.md)。Windows x64 与 ARM64 均使用对应原生服务；x64 的启动和窗口安全回归已通过，ARM64 原生运行及更多工具行为仍需验收。
+Windows 开发环境使用 Node.js 26.13.x x64，在 PowerShell 中执行本页的 `npm ci`、`npm run dev`，或执行 `npm run build` 后运行 `npm start`。Go 程序的平台选择与路径见 [Go 服务接入](backend-integration.md#程序与数据路径)，程序来源、哈希及安装资源映射见 [服务程序资源](../resources/backend/README.md)。本次只更新两个 Windows 服务，两个 macOS 程序保持原构建。x64 的命令与附件主链路及针对性页面验证通过，ARM64 尚待实机验收，兼容性和完整回归缺口不能由构建结果代替。
 
 Electron 测试直接使用项目中的 Electron，不需要另外下载 Playwright 浏览器。测试会创建独立临时用户目录，并在退出后清理；截图和失败产物保存在忽略的 `.artifacts/` 下。
 
@@ -200,9 +200,11 @@ go run -mod=readonly ./cmd/prepare-runtimes \
 
 `npm run build` 不生成安装包。后续打包必须将目标 `backend/<平台>/` 与已经解压的 `runtimes/unpacked/<平台>/` 完整放入 ASAR 外同名目录；同时将 `resources/runtimes/licenses/` 复制到资源目录 `runtimes/licenses/`，保留公共许可证及第三方声明。依赖包恢复不等于已验证安装包复制。
 
-macOS ARM64 的真实解释器及完整客户端调用链已验证；macOS Intel、Windows x64/ARM64 的资源校验与 Go 交叉构建不能替代对应设备的原生运行验收。
+macOS ARM64 的真实解释器及完整客户端调用链已有验证。Windows x64 本次已原生验证 Python、Node 主进程及继承标准流的子进程、Git 版本查询和 XLSX 附件主链路；Node 默认捕获输出的管道与 Git HTTPS 辅助程序仍有兼容问题，不能宣称完整 Git 功能已验收。macOS Intel 和 Windows ARM64 的资源校验与交叉构建不能替代实机验收；Windows 原生转换工具的验证边界仍按下文单独记录。
 
 运行时安装使用私有暂存目录和安装恢复记录 `.runtimes-install.json`。Electron 检查复制路径、文件大小、类型、链接和权限，将随附清单的 SHA-256 传给 Go。资源锁校验自己实际读取的清单及目录内的全部文件，允许一次读回完成内容校验。旧目录在激活前保留。中断恢复使用安装记录中的清单摘要，仅处理已登记的自有目录。取消等待复制工作者与清理完成后才释放实例锁。正式服务启动时仍独立校验全部实际内容。
+
+本次桌面类型检查、lint 与构建通过，基础 Electron 页面接入通过。项目写入审批的原有 10 秒轮询断言超时，当时工具仍在执行；临时使用 90 秒断言等待配置后通过，测试主体用时 17.1 秒，受控测试文件未修改。完整运行时 ACL 处理有明显开销。客户端全量测试未通过，原生整组复跑在并发启动与对话集成失败后结束；Go 全量回归也未全部通过，竞态检查缺少可用 C 编译器。不能把这些定向结果描述为全套验收通过。
 
 ## 技能资源与安装
 

@@ -36,7 +36,7 @@ npm run dev
 
 开发服务器监听 `127.0.0.1:5173`。安装和首次获取 Electron 需要网络访问。
 随附服务及运行时覆盖 macOS Intel x64、Apple Silicon ARM64，以及 Windows x64、ARM64，均使用匹配的原生架构。
-macOS ARM64 桌面已有验证；Windows x64 已通过真实页面、后端就绪、桥接及窗口安全回归，更多原生工具行为仍需验收。macOS Intel 与 Windows ARM64 原生运行仍需对应环境验收。
+macOS ARM64 桌面已有验证；Windows x64 已通过命令与 XLSX 附件主链路的定向原生验证及针对性页面验证，保留 AppContainer 和审批。Node 子进程管道、Git 辅助程序及完整回归仍有缺口；完整运行时 ACL 处理有明显开销。macOS Intel 与 Windows ARM64 尚待实机验收。通过项和限制见 [联调与验证边界](docs/backend-integration.md#联调与验证边界)。
 Windows 开发、下载重试及隔离启动方式见 [桌面端开发](docs/development.md)。
 
 ## 文档导航
