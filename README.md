@@ -38,7 +38,7 @@ npm run dev
 
 开发服务器监听 `127.0.0.1:5173`。安装和首次获取 Electron 需要网络访问。
 随附服务及运行时覆盖 macOS Intel x64、Apple Silicon ARM64，以及 Windows x64、ARM64，均使用匹配的原生架构。
-macOS ARM64 桌面已有验证；本次 Windows x64 随附后端包含图片身份检查、新目录补丁和 Git 仓库发现边界修复。后端工作区完整非竞态 Go 回归、真实 Git 与 DOCX/XLSX/PPTX 附件主链路的定向原生验证通过，保留 AppContainer 和审批。Node 子进程管道仍有兼容缺口；完整运行时 ACL 处理有明显开销，竞态检查和客户端全套验收不能由上述结果替代。macOS Intel 与 Windows ARM64 尚待实机验收。通过项和限制见 [联调与验证边界](docs/backend-integration.md#联调与验证边界)。
+macOS ARM64 桌面已有验证；本次 Windows x64 随附后端包含图片身份检查、新目录补丁和 Git 仓库发现边界修复。后端工作区完整非竞态 Go 回归、真实 Git 与 DOCX/XLSX/PPTX 附件主链路的定向原生验证通过，保留 AppContainer 和审批。Windows 桌面类型检查、lint、构建和基础 Electron 页面验证通过，客户端完整测试仍有 6 项失败。Node 子进程管道仍有兼容缺口，完整运行时 ACL 处理有明显开销，竞态检查尚未完成。macOS Intel 与 Windows ARM64 尚待实机验收。通过项和限制见 [联调与验证边界](docs/backend-integration.md#联调与验证边界)。
 Windows 开发、下载重试及隔离启动方式见 [桌面端开发](docs/development.md)。
 
 ## 文档导航
