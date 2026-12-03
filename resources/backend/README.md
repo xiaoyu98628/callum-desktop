@@ -14,20 +14,24 @@ resources/backend/
   win32-arm64/callum.exe
 ```
 
-四平台程序均包含 MCP 接入、通用技能加载、附件工具及内置 Python/Node/Git 资源。本次只更新两个 Windows 程序，其后端源码指纹 SHA-256 为 `6e8c40e9cbb0e11a0546b0338ab7893fe38bb72329138025823946ad15d62dd9`；两个 macOS 程序保持原文件，其源码指纹为 `2d3bed71f84c05aa76e4426236c2d66f400dd4fe5666601da3bdb9e675086d78`。计算方式：将 `go.mod`、`go.sum`、`cmd/` 与 `internal/` 下不以 `_test.go` 结尾的 Go 文件及内嵌的 `internal/mcp/oauth_callback.html` 按仓库相对路径排序，依次拼接 UTF-8 路径、NUL、文件字节、NUL 后计算 SHA-256；指纹用于核对构建使用的生产源码与依赖声明。
+四平台程序均包含 MCP 接入、通用技能加载、附件工具及内置 Python/Node/Git 资源。本次四个平台均从当前后端工作区统一重新构建，源码指纹 SHA-256 为 `f760c39222613dd0a20fc90346e58d191445649a8ae0479b5a857a58bec2cc9e`。计算方式：将 `go.mod`、`go.sum`、`cmd/` 与 `internal/` 下不以 `_test.go` 结尾的 Go 文件及内嵌的 `internal/mcp/oauth_callback.html` 按仓库相对路径排序，依次拼接 UTF-8 路径、NUL、文件字节、NUL 后计算 SHA-256；指纹用于核对构建使用的生产源码与依赖声明。
 
 | 平台                | 构建参数（Go 1.27.3）                                                             | SHA-256                                                            |
 | ------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| macOS Apple Silicon | `GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 -tags release -trimpath -buildvcs=false`  | `c46e7e413a1dcb1087884b04936f653d3ebf53aeda8212e93d1ae76ca9f27db4` |
-| macOS Intel         | `GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 -tags release -trimpath -buildvcs=false`  | `d5a63a22d0fa5266b827fa815d55d3caad488dbfe89fb50b3fe7e080147bd2de` |
-| Windows x64         | `GOOS=windows GOARCH=amd64 CGO_ENABLED=0 -tags release -trimpath -buildvcs=false` | `974608ecf66b9e7d6866bea76e106ad874c4f34ac131d70e05804bc1a4a8c1f9` |
-| Windows ARM64       | `GOOS=windows GOARCH=arm64 CGO_ENABLED=0 -tags release -trimpath -buildvcs=false` | `d1dec4fbfcfbb9bb202edd2ad9012ec1e15c26fa1f2a1a7dcc354903d153ab7c` |
+| macOS Apple Silicon | `GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 -tags release -trimpath -buildvcs=false`  | `d065e5b9262753d3deea65f42e88945d366dfd20ffd2e0d20b95e0e57b336b80` |
+| macOS Intel         | `GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 -tags release -trimpath -buildvcs=false`  | `45c385a9e9451ecb81173121b7ca25e1fde397e5258cbb8e39962abe35b473d5` |
+| Windows x64         | `GOOS=windows GOARCH=amd64 CGO_ENABLED=0 -tags release -trimpath -buildvcs=false` | `571d221f11744d41ac9d26d9d4f5ae6a0601764bb87f01582e1b0e9fd562d755` |
+| Windows ARM64       | `GOOS=windows GOARCH=arm64 CGO_ENABLED=0 -tags release -trimpath -buildvcs=false` | `62fcbf1a9d6dad8b62aeb3a75af8c9ae614400c1e590a36285a4c8843311a553` |
 
-四套程序采用客户端匹配的原生架构。本次 Windows x64 与 ARM64 已验证构建及哈希；ARM64 仍需实机验收。Windows x64 的原生命令测试覆盖 PowerShell/cmd、Python、文件与网络边界、NULL DACL、并发授权、ACL 继承及恢复；隔离运行时配合模拟模型已贯通 XLSX 附件解析和追问，不包含真实供应商调用。完整 Go 回归仍有 Windows 用例失败；竞态检查因本机缺少 C 编译器未完成。macOS 的既有构建和验收状态不因本次 Windows 更新而改变。
+四套程序采用客户端匹配的原生架构。本次在 macOS ARM64 宿主完成四平台 release 构建、架构及构建参数检查和哈希核对；macOS Intel、Windows x64 与 ARM64 为交叉构建，不能替代原生验收。此前 Windows x64 的原生命令测试覆盖 PowerShell/cmd、Python、文件与网络边界、NULL DACL、并发授权、ACL 继承及恢复；隔离运行时配合模拟模型已贯通 XLSX 附件解析和追问，不包含真实供应商调用。此前完整 Go 回归仍有 Windows 用例失败，Windows 竞态检查因缺少 C 编译器未完成；这些历史通过项不代表本次新增 Windows 改动已经原生回归。
+
+同步后的 macOS ARM64 类型检查、lint、完整测试、构建及格式／差异检查通过；测试直接使用本目录的新服务。具体通过数量、跳过项和原生验证限制见下述联调记录。
 
 平台通过项、用例等待条件和未完成检查统一见 [联调与验证边界](../../docs/backend-integration.md#联调与验证边界)；后端 `docs/code-zh/` 的对应源码及测试中文对照随本次修复同步，不把构建或版本输出视为完整功能验收。
 
-桌面类型检查、lint 与构建通过，基础页面接入通过。项目写入审批的原始 Electron 用例在 10 秒轮询断言下超时，当时工具仍在执行；临时配置将断言等待延长为 90 秒后通过，测试主体用时 17.1 秒，未修改受控测试文件。完整运行时 ACL 处理有明显开销，不能承诺十秒内完成。客户端全量测试未通过；原生整组复跑出现并发启动及对话集成失败后结束，未完成全套验收。
+此前 Windows x64 的桌面类型检查、lint、构建和基础页面接入通过。项目写入审批的原始 Electron 用例在 10 秒轮询断言下超时，当时工具仍在执行；临时配置将断言等待延长为 90 秒后通过，测试主体用时 17.1 秒，未修改受控测试文件。完整运行时 ACL 处理有明显开销，不能承诺十秒内完成。Windows 客户端全量测试未通过；原生整组复跑出现并发启动及对话集成失败后结束，未完成全套验收。
+
+本次同步包含 Windows ACL 回收优化：先遍历当前目录树，再补查原恢复路径，按卷、文件标识及创建时间复用已完成的处理，继续覆盖新建、改名和被替换的对象。清理预算同时约束锁等待与扫描，失败保留恢复记录；未扩大沙箱权限，也未改变协议或数据库结构。实际性能改善和新增 Windows 回归仍需对应系统验收。Node 的 libuv 补丁尚未编译或替换到运行依赖中，Git 当前目录访问问题仍未解决；更新 Go 程序不等于这两项兼容问题已修复。
 
 Windows 命令保留独立 AppContainer、禁用额外特权和 Job，不叠加不兼容的 `WRITE_RESTRICTED`，不修改系统 NUL 设备 ACL。补齐启动环境、令牌默认对象 DACL 和私有桌面，修复附件目录句柄与 ACL 更新冲突；根目录计划以 16 KiB 编码预算替代固定四目录限制。权限恢复仅移除本次 SID，保留原有继承规则及其他执行权限。准备失败和资源超限提供脱敏阶段与预算说明，审批、设置、数据库及协议结构不变。真实 Node 已验证主进程和 `stdio: 'inherit'` 子进程；默认捕获子进程输出的管道调用仍有挂起问题。Git 的 `--version` 已通过，但 HTTPS 辅助程序仍报告无法读取当前目录，整组 Git 功能验证未通过。以上兼容缺口不自动关闭沙箱重试。
 
@@ -47,7 +51,7 @@ Windows 命令保留独立 AppContainer、禁用额外特权和 Job，不叠加�
 
 四个平台均随附 LibreOffice、Poppler 和图像转换工具，位于 `native/`。macOS ARM64 的 `26.1111.10934-flat` 还提供 Artifact Tool 2.8.148。Intel Mac 和两个 Windows 平台的 `26.1111.10934-native` 提供 Word、PDF 脚本所需的 Python 库，原生转换仍需目标环境验收。详见 [技能资源与安装](../../docs/development.md#技能资源与安装)。
 
-本次随附服务接受 `--runtime-dir`。客户端在资源锁内安装后传入实际 `DataDir/runtimes/`，固定 Python 3.12.14、Node 26.13.0 与 Git 2.56.1（Windows 为 2.56.1.windows.1）；资源清单及全部内容由 Go 校验，命令执行继续使用既有审批和沙箱。内置运行时的 `run_command` 定义版本为 `9`：模型每轮收到直接调用 `python3`/`node`/`git` 的示例及实际内置入口，不必由用户重复提醒。多个独立操作分别调用工具，目录查看优先使用 `list_directory`；不为打印分隔标题或串联独立命令构造 Shell 脚本。确需管道、重定向或条件控制时使用非登录 Shell，并引用 Python、Node、Git 的内置绝对路径。对仅包装普通程序或串联独立调用的 sh/bash -c 增加执行前拒绝，并返回字段级错误。完整模型响应中的坏参数 JSON 会使本轮整批工具不执行，再带服务端反馈重新生成；原响应与 usage 保留，相同坏参数无进展时明确结束。取消和其他错误不走此纠正路径。此功能不变更数据库结构，也不提供运行期下载或版本切换。完整上游归档由独立依赖包恢复到 `resources/runtimes/archives/`，仓库保留 `resources/runtimes/unpacked/README.md` 以维持目录结构，其余运行时资源不入 Git；当前仅生成本地依赖包，尚未上传 GitHub Releases，开发命令不自动下载。开发、构建和测试前由随附程序的 `prepare-runtimes` 子命令严格离线解压，不依赖 Go 源码或本机 Go；该子命令不打开业务数据库。来源、依赖包校验值及恢复步骤见 [运行时资源准备](../../docs/development.md#内置-pythonnodegit-资源)。
+本次随附服务接受 `--runtime-dir`。客户端在资源锁内安装后传入实际 `DataDir/runtimes/`，固定 Python 3.12.14、Node 26.13.0 与 Git 2.56.1（Windows 为 2.56.1.windows.1）；资源清单及全部内容由 Go 校验，命令执行继续使用既有审批和沙箱。内置运行时的 `run_command` 定义版本为 `9`：模型每轮收到直接调用 `python3`/`node`/`git` 的示例及实际内置入口，不必由用户重复提醒。多个独立操作分别调用工具，目录查看优先使用 `list_directory`；不为打印分隔标题或串联独立命令构造 Shell 脚本。确需管道、重定向或条件控制时使用非登录 Shell，并引用 Python、Node、Git 的内置绝对路径。对仅包装普通程序或串联独立调用的 sh/bash -c 增加执行前拒绝，并返回字段级错误。完整模型响应中的坏参数 JSON 会使本轮整批工具不执行，再带服务端反馈重新生成；原响应与 usage 保留，相同坏参数无进展时明确结束。取消和其他错误不走此纠正路径。此功能不变更数据库结构，也不提供运行期下载或版本切换。完整上游归档由独立依赖包恢复到 `resources/runtimes/archives/`，仓库保留 `resources/runtimes/unpacked/README.md` 以维持目录结构，其余运行时资源不入 Git；依赖包已发布于 [GitHub Releases](https://github.com/xiaoyu98628/callum-desktop/releases/tag/runtimes-2026.11.30)，开发命令不自动下载；本次 Go 服务同步不修改运行依赖包。开发、构建和测试前由随附程序的 `prepare-runtimes` 子命令严格离线解压，不依赖 Go 源码或本机 Go；该子命令不打开业务数据库。来源、依赖包校验值及恢复步骤见 [运行时资源准备](../../docs/development.md#内置-pythonnodegit-资源)。
 
 单项工具参数超过 16 KiB 时保留明确的工具名和已接收字节数，流式读取及时关闭；确认整批尚未执行且没有取消、传输或保存错误后，反馈模型拆分小补丁或使用脚本生成大文件。相同超限参数无进展时结束，不执行部分批次。`apply_patch` 定义版本为 `2`，同步提示单次参数容量；不提高资源边界、不重放已完成操作。
 
@@ -57,15 +61,15 @@ Windows 命令保留独立 AppContainer、禁用额外特权和 Job，不叠加�
 
 随附服务提供本地 stdio 和远程 Streamable HTTP MCP。MCP 设置位于 `app_settings` 的 `mcp` 组，访问令牌及加密环境变量保存在 `mcp_credentials` 表。本机 Go 服务接收 OAuth 授权回调、换取并刷新令牌，桌面端打开系统浏览器并展示授权状态。远程 OAuth 可通过 JSON 的 `scope` 字段限制授权和刷新使用的权限。同一连接身份的旧客户端更新省略该字段时，服务保留原范围。新版客户端可明确恢复自动发现。浏览器回调页在凭据保存后显示授权结果，加载时清理地址栏中的回调参数。工具选择和逐次审批沿用服务端权限校验。
 
-| 接入能力     | 随附程序基线与客户端约束                                                                                                                                                               |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 项目目录     | `workspace.update` 接受完整目录列表和原目录快照，支持无目录项目、目录增删及主要目录切换；冲突、活动执行或原快照变化时拒绝保存，磁盘文件不移动或删除                                    |
-| 执行权限     | 支持用户审核、AI 审核和显式完全访问；macOS 使用 Seatbelt，Windows 使用 AppContainer。本次 x64 已完成上述定向原生验证，任意外部工具及 ARM64 实机行为仍需验收；两个 macOS 程序保持原构建 |
-| 历史与凭据   | `conversation.history` 同页返回完整执行及消息，包含独立手动压缩；API Key 使用 AES-GCM，系统凭据库持有主密钥，无明文回退                                                                |
-| 独立推理     | `reasoning.delta` 与统一 `output.reasoning` 和回答正文分开。桌面端通过 `step.data` 的 `reasoning` 字段分段读取思考正文，无须读取整个供应商响应。                                       |
-| 长任务与恢复 | 支持完整工具批次自动压缩、摘要来源及检查点恢复。保留原始轨迹，恢复不重放工具操作。摘要与正文按各自模型请求期限等待响应，摘要超时提示保留历史。                                         |
-| 上下文统计   | 支持 `conversation.context_usage` 只读查询与 `conversation.context_usage.updated` 通知；草稿仅参与估算，不调用模型或持久化，实际输入与估算分别提供                                     |
-| 协议接口     | 消息历史统一使用 `conversation.history`；`conversation.messages` 已移除并返回 `-32601`，现有事件字段及步骤的 `context_message`、`reasoning`、`operation` 保持原有格式                  |
+| 接入能力     | 随附程序基线与客户端约束                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 项目目录     | `workspace.update` 接受完整目录列表和原目录快照，支持无目录项目、目录增删及主要目录切换；冲突、活动执行或原快照变化时拒绝保存，磁盘文件不移动或删除                                               |
+| 执行权限     | 支持用户审核、AI 审核和显式完全访问；macOS 使用 Seatbelt，Windows 使用 AppContainer。x64 既有定向原生通过项见上文；四平台已统一源码基线，本次 Windows 改动、任意外部工具及 ARM64 实机行为仍需验收 |
+| 历史与凭据   | `conversation.history` 同页返回完整执行及消息，包含独立手动压缩；API Key 使用 AES-GCM，系统凭据库持有主密钥，无明文回退                                                                           |
+| 独立推理     | `reasoning.delta` 与统一 `output.reasoning` 和回答正文分开。桌面端通过 `step.data` 的 `reasoning` 字段分段读取思考正文，无须读取整个供应商响应。                                                  |
+| 长任务与恢复 | 支持完整工具批次自动压缩、摘要来源及检查点恢复。保留原始轨迹，恢复不重放工具操作。摘要与正文按各自模型请求期限等待响应，摘要超时提示保留历史。                                                    |
+| 上下文统计   | 支持 `conversation.context_usage` 只读查询与 `conversation.context_usage.updated` 通知；草稿仅参与估算，不调用模型或持久化，实际输入与估算分别提供                                                |
+| 协议接口     | 消息历史统一使用 `conversation.history`；`conversation.messages` 已移除并返回 `-32601`，现有事件字段及步骤的 `context_message`、`reasoning`、`operation` 保持原有格式                             |
 
 四平台程序支持托管图片、保留原图重发、按消息索引预览和草稿图片用量估算。会话图片保存在数据目录的 `attachments/` 下。
 

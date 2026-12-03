@@ -26,7 +26,9 @@ nvm use
 npm ci
 ```
 
-首次克隆后，需要取得维护者提供的 `callum-runtimes-2026.11.30.zip`，校验并直接解压到 `resources/runtimes/`。仓库仅跟踪其中的 `unpacked/README.md` 以保留目录结构，其余运行时资源由 Git 忽略，依赖包的校验值、恢复命令及维护方式见 [运行时资源准备](docs/development.md#内置-pythonnodegit-资源)。当前仅生成本地依赖包，尚未上传 GitHub Releases，开发命令不会自动下载依赖包。
+首次克隆后，需要取得维护者提供的 `callum-runtimes-2026.11.30.zip`，校验并直接解压到 `resources/runtimes/`。仓库仅跟踪其中的 `unpacked/README.md` 以保留目录结构，其余运行时资源由 Git 忽略，依赖包的校验值、恢复命令及维护方式见 [运行时资源准备](docs/development.md#内置-pythonnodegit-资源)。依赖包已发布于 [GitHub Releases](https://github.com/xiaoyu98628/callum-desktop/releases/tag/runtimes-2026.11.30)，开发命令不会自动下载依赖包。
+
+Windows x64 Node 的 libuv AppContainer 补丁已提供[本地构建与打包流程](docs/development.md#windows-x64-node-的-appcontainer-补丁)，需要真实 Windows 验证产物后才能生成修复后的依赖包。当前已发布包尚未替换 Node。
 
 恢复后，`dev`、`build`、`test` 前自动使用随附 Go 程序离线解压当前平台资源，不需要访问上游下载地址或安装 Go。终端用户使用随附的 Python、Node 和 Git，无需另外安装 Python/Node/Git。
 

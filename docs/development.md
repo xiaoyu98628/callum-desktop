@@ -8,7 +8,7 @@
 - 随附 Go 程序及 Python/Node/Git 归档覆盖 macOS Intel x64、Apple Silicon ARM64，以及 Windows x64、ARM64；服务与客户端使用相同架构。macOS ARM64 已有实际调用验证；Windows x64 已完成命令、Python、XLSX 附件及针对性页面验证。Node 子进程管道、Git 辅助程序和完整回归仍有缺口，macOS Intel 与 Windows ARM64 尚待实机验收；详见 [联调与验证边界](backend-integration.md#联调与验证边界)。
 - 安装依赖需要访问 npm 注册表；首次启动或主动安装 Electron 二进制时需要访问其下载服务。
 
-首次克隆后需要取得维护者提供的依赖包，校验并解压到 `resources/runtimes/`；仓库仅保留其中的 `unpacked/README.md` 以维持目录结构，其余运行时资源不入 Git。恢复后，`npm run dev`、`npm run build` 和 `npm test` 的前置步骤使用本地归档离线准备当前平台运行时。依赖包当前仅在本地生成，尚未上传 GitHub Releases，开发命令不自动下载。资源布局和恢复步骤见 [内置 Python/Node/Git 资源](#内置-pythonnodegit-资源)。
+首次克隆后需要取得维护者提供的依赖包，校验并解压到 `resources/runtimes/`；仓库仅保留其中的 `unpacked/README.md` 以维持目录结构，其余运行时资源不入 Git。恢复后，`npm run dev`、`npm run build` 和 `npm test` 的前置步骤使用本地归档离线准备当前平台运行时。依赖包已发布于 GitHub Releases，开发命令不自动下载。资源布局和恢复步骤见 [内置 Python/Node/Git 资源](#内置-pythonnodegit-资源)。
 
 ```bash
 nvm use
@@ -114,7 +114,9 @@ docs/
 
 生产构建输出到 `out/main`、`out/preload`、`out/renderer`。`npm run build` 不生成安装包；安装格式、签名和分发方式在发布需求确定后配置。
 
-Windows 开发环境使用 Node.js 26.13.x x64，在 PowerShell 中执行本页的 `npm ci`、`npm run dev`，或执行 `npm run build` 后运行 `npm start`。Go 程序的平台选择与路径见 [Go 服务接入](backend-integration.md#程序与数据路径)，程序来源、哈希及安装资源映射见 [服务程序资源](../resources/backend/README.md)。本次只更新两个 Windows 服务，两个 macOS 程序保持原构建。x64 的命令与附件主链路及针对性页面验证通过，ARM64 尚待实机验收，兼容性和完整回归缺口不能由构建结果代替。
+Windows 开发环境使用 Node.js 26.13.x x64，在 PowerShell 中执行本页的 `npm ci`、`npm run dev`，或执行 `npm run build` 后运行 `npm start`。Go 程序的平台选择与路径见 [Go 服务接入](backend-integration.md#程序与数据路径)，程序来源、哈希及安装资源映射见 [服务程序资源](../resources/backend/README.md)。四个平台的服务已从当前后端工作区统一构建并同步到资源目录。Windows x64 既有命令与附件主链路及针对性页面验证通过；本次 ACL 回收优化尚待 Windows 原生回归与耗时测量，macOS Intel 和 Windows ARM64 尚待实机验收，兼容性和完整回归缺口不能由构建结果代替。
+
+本次 Go 程序同步后的 macOS ARM64 检查已通过，包含使用新服务的完整测试；具体数量、跳过项和未执行的目标平台验证见 [联调与验证边界](backend-integration.md#联调与验证边界)。此次只更新 Go 服务程序，运行依赖归档与来源清单保持原内容，不重新生成依赖包。
 
 Electron 测试直接使用项目中的 Electron，不需要另外下载 Playwright 浏览器。测试会创建独立临时用户目录，并在退出后清理；截图和失败产物保存在忽略的 `.artifacts/` 下。
 
@@ -130,7 +132,7 @@ Electron 端到端测试默认设置 `CALLUM_TEST_BACKGROUND=1`，在隔离数�
 
 ### 依赖包恢复
 
-当前依赖包为 `callum-runtimes-2026.11.30.zip`，本地生成在 `resources/runtimes/` 下，尚未上传 GitHub Releases。取得依赖包后，以本文记录的 SHA-256 校验文件；不要使用未固定版本的 `latest` 地址替代资源版本。ZIP 根目录直接包含以下内容，没有额外的 `runtimes/` 层级：
+当前依赖包为 `callum-runtimes-2026.11.30.zip`，已发布于 [GitHub Releases](https://github.com/xiaoyu98628/callum-desktop/releases/tag/runtimes-2026.11.30)。取得依赖包后，以本文记录的 SHA-256 校验文件；不要使用未固定版本的 `latest` 地址替代资源版本。ZIP 根目录直接包含以下内容，没有额外的 `runtimes/` 层级：
 
 ```text
 archives/              全部 69 个原始归档
@@ -204,7 +206,46 @@ macOS ARM64 的真实解释器及完整客户端调用链已有验证。Windows 
 
 运行时安装使用私有暂存目录和安装恢复记录 `.runtimes-install.json`。Electron 检查复制路径、文件大小、类型、链接和权限，将随附清单的 SHA-256 传给 Go。资源锁校验自己实际读取的清单及目录内的全部文件，允许一次读回完成内容校验。旧目录在激活前保留。中断恢复使用安装记录中的清单摘要，仅处理已登记的自有目录。取消等待复制工作者与清理完成后才释放实例锁。正式服务启动时仍独立校验全部实际内容。
 
-本次桌面类型检查、lint 与构建通过，基础 Electron 页面接入通过。项目写入审批的原有 10 秒轮询断言超时，当时工具仍在执行；临时使用 90 秒断言等待配置后通过，测试主体用时 17.1 秒，受控测试文件未修改。完整运行时 ACL 处理有明显开销。客户端全量测试未通过，原生整组复跑在并发启动与对话集成失败后结束；Go 全量回归也未全部通过，竞态检查缺少可用 C 编译器。不能把这些定向结果描述为全套验收通过。
+此前 Windows x64 的桌面类型检查、lint、构建和基础 Electron 页面接入通过。项目写入审批的原有 10 秒轮询断言超时，当时工具仍在执行；临时使用 90 秒断言等待配置后通过，测试主体用时 17.1 秒，受控测试文件未修改。完整运行时 ACL 处理有明显开销。Windows 客户端全量测试未通过，原生整组复跑在并发启动与对话集成失败后结束；Windows Go 全量回归也未全部通过，Windows 竞态检查缺少可用 C 编译器。不能把这些定向结果描述为全套验收通过。
+
+### Windows x64 Node 的 AppContainer 补丁
+
+本地构建说明位于 `scripts/patches/node-appcontainer.json`，固定 Node 26.13.0 源码、原 Windows x64 发行包、libuv 补丁与修改前后的源文件 SHA-256。补丁仅回移 [libuv 官方 AppContainer 管道修复](https://github.com/libuv/libuv/pull/5181) 的 `src/win/pipe.c` 变更，保留上游 Node 版本号；定制归档以 `callum-node-v26.13.0-appcontainer.1-win-x64.zip` 区分，不冒充官方原包。
+
+当前提供本地构建、验证和打包脚本，没有新增或触发 GitHub Actions，也没有生成新的 Windows Node 或更新现有 `sources.json`。现有已发布资源包仍使用原 Node。Git 目录访问问题与这次管道补丁分开处理。
+
+Windows 构建需要 x64 的 64 位 PowerShell、Visual Studio 2022/2026 C++ 工具与 Windows 11 SDK、NASM 和系统 `tar.exe`，要求以 [Node 26.13.0 构建说明](https://github.com/nodejs/node/blob/v26.13.0/BUILDING.md#windows) 为准。Python、Git、Callum 服务及完整运行时默认使用已准备的 `resources/` 内容；脚本不自动安装工具，不修改全局 Node/nvm 或原运行时。工作与输出目录必须尚不存在，并位于同一卷：
+
+```powershell
+powershell.exe -NoProfile -File .\scripts\build-node-appcontainer.ps1 `
+  -WorkDirectory C:\Temp\callum-node-build-2026.12.03 `
+  -OutputDirectory C:\Temp\callum-node-verified-2026.12.03
+```
+
+脚本下载并核对固定源码与原发行包，应用补丁后检查源文件摘要，编译 release x64 Node，再通过真实 Callum 工具链运行同步输出捕获、异步 stdout/stderr 和 fork IPC。模型端点为本机受控 HTTP 服务，数据、工作区和运行时副本位于独立临时目录，不配置 API Key。验证使用系统沙箱，不自动放宽审批；进程结束和临时资源清理全部成功后才写通过报告。原缓存只读属性仅在自有临时副本上调整。已提交执行的验证若失败，会保留本次临时数据和恢复记录；按报错目录使用同一 Callum 服务启动恢复并正常关闭后，再处理该测试目录，不直接删除待核实的清理记录。成功输出目录包含：
+
+```text
+callum-node-v26.13.0-appcontainer.1-win-x64.zip
+native-validation.json
+build.json
+```
+
+候选归档保留官方 Windows Node 发行包中的 npm、许可证及目录结构，仅替换已验证的 `node.exe`。构建记录绑定源码、补丁、候选归档与原生报告的 SHA-256。Windows 构建脚本和原生运行结果需要在对应系统实际执行；macOS 可用同一验证脚本检查调用链，但生成的 `darwin` 报告不能用于 Windows 修复包。
+
+取得上述原生验证产物后，可在当前 Mac ARM64 上组装完整依赖包，以下路径均为示例绝对路径：
+
+```sh
+/absolute/path/callum-desktop/resources/runtimes/unpacked/darwin-arm64/python/bin/python3 \
+  /absolute/path/callum-desktop/scripts/package-runtimes.py \
+  --resources /absolute/path/callum-desktop/resources/runtimes \
+  --build /absolute/path/callum-node-verified-2026.12.03/build.json \
+  --backend /absolute/path/callum-desktop/resources/backend/darwin-arm64/callum \
+  --output /absolute/path/callum-runtimes-2026.12.03.zip
+```
+
+打包前校验 Windows x64 原生报告的三项通过记录与实际 Node 摘要，并拒绝把原始 Node、Mac 报告或过期的不匹配报告用于新包。所有平台在空目录中执行 Go 的离线准备与清单校验，通过后才发布 ZIP 和相邻的 `.zip.sha256` 校验文件，不覆盖同名文件。外层包只包含来源清单、引用归档、许可证、补丁构建记录及恢复说明，不含可重新生成的解压目录、工作目录或 ZIP 自身。Windows x64 Node 在新包的来源清单中改为已核验的本地归档，其他平台和组件保留原内容；输入资源目录始终不被修改。
+
+新包生成后，使用实际输出的大小与摘要更新发布记录并发布新资源版本，保留原有 Releases。`npm test` 已包含打包边界测试；本地验证脚本的 macOS 通过结果不代表 Windows 原生验收或完整回归通过。
 
 ## 技能资源与安装
 

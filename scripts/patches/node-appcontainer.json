@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "build_id": "node-v26.13.0-callum-appcontainer.1-win-x64",
+  "node_version": "26.13.0",
+  "target": "win32-x64",
+  "source": {
+    "url": "https://nodejs.org/dist/v26.13.0/node-v26.13.0.tar.gz",
+    "sha256": "986ead18ef18256831bae3e57d94aef680a7b84cfd4044f3e8471f833fbd7191"
+  },
+  "baseline_archive": {
+    "archive": "node-v26.13.0-win-x64.zip",
+    "prefix": "node-v26.13.0-win-x64",
+    "url": "https://nodejs.org/dist/v26.13.0/node-v26.13.0-win-x64.zip",
+    "sha256": "dcc60d59a0746999f99064a01c020445d54d84228c691cdbf25b49ac3b59150a"
+  },
+  "patch": {
+    "file": "libuv-appcontainer.patch",
+    "sha256": "d8117980c9c01ef1056d4eb55c4f9254d6b33e44bf5fcd2436a94e7c03962179",
+    "source_file_sha256": "a712502b4bc71ad994e1c639fcba386ac1748ab8dcb693038d0203dbdbfe107a",
+    "upstream_commit": "2cadaa40167050baf7c6905ac897e6fb57afb2c6",
+    "upstream_url": "https://github.com/libuv/libuv/pull/5181",
+    "license": "MIT",
+    "result_file_sha256": "6375fa10b714e4e0e0b76fa58e33e936e1ad3d70ddf5b44b325baf2ee20aafb0"
+  },
+  "output_archive": "callum-node-v26.13.0-appcontainer.1-win-x64.zip"
+}
