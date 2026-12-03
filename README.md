@@ -28,7 +28,7 @@ npm ci
 
 首次克隆后，需要取得维护者提供的 `callum-runtimes-2026.11.30.zip`，校验并直接解压到 `resources/runtimes/`。仓库仅跟踪其中的 `unpacked/README.md` 以保留目录结构，其余运行时资源由 Git 忽略，依赖包的校验值、恢复命令及维护方式见 [运行时资源准备](docs/development.md#内置-pythonnodegit-资源)。依赖包已发布于 [GitHub Releases](https://github.com/xiaoyu98628/callum-desktop/releases/tag/runtimes-2026.11.30)，开发命令不会自动下载依赖包。
 
-Windows x64 Node 的 libuv AppContainer 补丁已提供[本地构建与打包流程](docs/development.md#windows-x64-node-的-appcontainer-补丁)，需要真实 Windows 验证产物后才能生成修复后的依赖包。当前已发布包尚未替换 Node。
+当前保留 AppContainer 和官方 Node，本次后端同步不构建补丁版 Node，也不更换运行时资源包。Node 子进程管道仍有兼容限制；已有[补丁构建与打包流程](docs/development.md#windows-x64-node-的-appcontainer-补丁)保留供后续选择，不代表补丁产物已经生成或接入。
 
 恢复后，`dev`、`build`、`test` 前自动使用随附 Go 程序离线解压当前平台资源，不需要访问上游下载地址或安装 Go。终端用户使用随附的 Python、Node 和 Git，无需另外安装 Python/Node/Git。
 
@@ -38,7 +38,7 @@ npm run dev
 
 开发服务器监听 `127.0.0.1:5173`。安装和首次获取 Electron 需要网络访问。
 随附服务及运行时覆盖 macOS Intel x64、Apple Silicon ARM64，以及 Windows x64、ARM64，均使用匹配的原生架构。
-macOS ARM64 桌面已有验证；Windows x64 已通过命令与 XLSX 附件主链路的定向原生验证及针对性页面验证，保留 AppContainer 和审批。Node 子进程管道、Git 辅助程序及完整回归仍有缺口；完整运行时 ACL 处理有明显开销。macOS Intel 与 Windows ARM64 尚待实机验收。通过项和限制见 [联调与验证边界](docs/backend-integration.md#联调与验证边界)。
+macOS ARM64 桌面已有验证；本次 Windows x64 随附后端包含图片身份检查、新目录补丁和 Git 仓库发现边界修复。后端工作区完整非竞态 Go 回归、真实 Git 与 DOCX/XLSX/PPTX 附件主链路的定向原生验证通过，保留 AppContainer 和审批。Node 子进程管道仍有兼容缺口；完整运行时 ACL 处理有明显开销，竞态检查和客户端全套验收不能由上述结果替代。macOS Intel 与 Windows ARM64 尚待实机验收。通过项和限制见 [联调与验证边界](docs/backend-integration.md#联调与验证边界)。
 Windows 开发、下载重试及隔离启动方式见 [桌面端开发](docs/development.md)。
 
 ## 文档导航

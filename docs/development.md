@@ -206,13 +206,15 @@ macOS ARM64 的真实解释器及完整客户端调用链已有验证。Windows 
 
 运行时安装使用私有暂存目录和安装恢复记录 `.runtimes-install.json`。Electron 检查复制路径、文件大小、类型、链接和权限，将随附清单的 SHA-256 传给 Go。资源锁校验自己实际读取的清单及目录内的全部文件，允许一次读回完成内容校验。旧目录在激活前保留。中断恢复使用安装记录中的清单摘要，仅处理已登记的自有目录。取消等待复制工作者与清理完成后才释放实例锁。正式服务启动时仍独立校验全部实际内容。
 
-此前 Windows x64 的桌面类型检查、lint、构建和基础 Electron 页面接入通过。项目写入审批的原有 10 秒轮询断言超时，当时工具仍在执行；临时使用 90 秒断言等待配置后通过，测试主体用时 17.1 秒，受控测试文件未修改。完整运行时 ACL 处理有明显开销。Windows 客户端全量测试未通过，原生整组复跑在并发启动与对话集成失败后结束；Windows Go 全量回归也未全部通过，Windows 竞态检查缺少可用 C 编译器。不能把这些定向结果描述为全套验收通过。
+本次仅更新 Windows x64 随附 Go 程序，其他平台程序及 Python/Node/Git 运行时资源包保留原内容。当前后端工作区的完整非竞态 Go 回归通过：48 个含测试包通过，26 个包无测试；真实 Git 的 HTTPS/LFS、仓库发现、只读边界、本地 clone 与 Python 子进程，以及 DOCX/XLSX/PPTX 附件解析、追问和清理的定向原生验证通过，模型端点为本机模拟服务。程序来源、源码指纹和哈希见 [服务程序资源](../resources/backend/README.md)。Windows 竞态检查因缺少可用 C 编译器未完成，部分符号链接测试因创建权限不足跳过。
+
+此前 Windows x64 的桌面类型检查、lint、构建和基础 Electron 页面接入通过。项目写入审批的原有 10 秒轮询断言超时，当时工具仍在执行；临时使用 90 秒断言等待配置后通过，测试主体用时 17.1 秒，受控测试文件未修改。完整运行时 ACL 处理仍有明显开销，不能承诺十秒内完成；本次桌面验证结果见 [联调与验证边界](backend-integration.md#联调与验证边界)。
 
 ### Windows x64 Node 的 AppContainer 补丁
 
 本地构建说明位于 `scripts/patches/node-appcontainer.json`，固定 Node 26.13.0 源码、原 Windows x64 发行包、libuv 补丁与修改前后的源文件 SHA-256。补丁仅回移 [libuv 官方 AppContainer 管道修复](https://github.com/libuv/libuv/pull/5181) 的 `src/win/pipe.c` 变更，保留上游 Node 版本号；定制归档以 `callum-node-v26.13.0-appcontainer.1-win-x64.zip` 区分，不冒充官方原包。
 
-当前提供本地构建、验证和打包脚本，没有新增或触发 GitHub Actions，也没有生成新的 Windows Node 或更新现有 `sources.json`。现有已发布资源包仍使用原 Node。Git 目录访问问题与这次管道补丁分开处理。
+当前交付保留 AppContainer 和官方 Node，不构建补丁版 Node，不安装相关编译工具，不迁移 MXC，也不更新现有 `sources.json` 或运行时资源包。同步捕获、异步双流与 fork IPC 的挂起问题继续保留，不能把 Go 后端更新描述为 Node 管道修复。下述已有构建、验证和打包脚本保留供后续选择，没有新增或触发 GitHub Actions，也没有生成补丁版 Node。Git 仓库发现和辅助程序问题由本次后端修复及定向验证处理。
 
 Windows 构建需要 x64 的 64 位 PowerShell、Visual Studio 2022/2026 C++ 工具与 Windows 11 SDK、NASM 和系统 `tar.exe`，要求以 [Node 26.13.0 构建说明](https://github.com/nodejs/node/blob/v26.13.0/BUILDING.md#windows) 为准。Python、Git、Callum 服务及完整运行时默认使用已准备的 `resources/` 内容；脚本不自动安装工具，不修改全局 Node/nvm 或原运行时。工作与输出目录必须尚不存在，并位于同一卷：
 
